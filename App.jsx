@@ -32,8 +32,8 @@ const App = () => {
       password: newDevicePass,
       isConnected: false,
       client: null,
-      message: '',
-      response: '',
+      message: "",
+      response: "",
       ipAddress: null,
     };
 
@@ -74,17 +74,17 @@ const App = () => {
       const msg = message.toString();
       console.log("Received:", topic, msg);
 
-      if (msg === 'AUTH_SUCCESS') {
+      if (msg === "AUTH_SUCCESS") {
         const updatedDevices = [...devices];
         updatedDevices[deviceIndex] = {
           ...updatedDevices[deviceIndex],
           isConnected: true,
           client: client,
-          response: '✅ Connected Successfully!',
+          response: "✅ Connected Successfully!",
         };
         setDevices(updatedDevices);
-        alert('Device connected successfully!');
-      } else if (msg.startsWith('IP:')) {
+        alert("Device connected successfully!");
+      } else if (msg.startsWith("IP:")) {
         const ipAddress = msg.substring(3).trim();
         const updatedDevices = [...devices];
         updatedDevices[deviceIndex] = {
@@ -92,7 +92,7 @@ const App = () => {
           ipAddress: ipAddress,
         };
         setDevices(updatedDevices);
-      } else if (msg === 'AUTH_FAILED') {
+      } else if (msg === "AUTH_FAILED") {
         alert("Authentication failed! Wrong password.");
         client.end();
       } else if (msg.startsWith("Received:")) {
@@ -236,7 +236,7 @@ const App = () => {
                   <div className="device-info">
                     <div className="device-id">{device.deviceId}</div>
                     <div className="device-status">
-                      {device.isConnected ? '🟢 Connected' : '⚪ Not Connected'}
+                      {device.isConnected ? "🟢 Connected" : "⚪ Not Connected"}
                     </div>
                     {device.ipAddress && (
                       <div className="device-ip">📍 IP: {device.ipAddress}</div>

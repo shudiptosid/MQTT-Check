@@ -96,7 +96,7 @@ void callback(char *topic, byte *payload, unsigned int length)
             isAuthenticated = true;
             Serial.println("✓ Authentication successful!");
             client.publish(status_topic.c_str(), "AUTH_SUCCESS");
-            
+
             // Send IP address to web interface
             String ipMsg = "IP:" + WiFi.localIP().toString();
             client.publish(status_topic.c_str(), ipMsg.c_str());
