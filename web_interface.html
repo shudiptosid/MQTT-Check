@@ -1,0 +1,412 @@
+<!--
+  ESP32 MQTT Web Controller
+  Author: Shudipto Gain
+  License: MIT License
+  
+  Copyright (c) 2025 Shudipto Gain
+  
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+  
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+-->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ESP32 MQTT Controller</title>
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 40px;
+        max-width: 500px;
+        width: 100%;
+      }
+
+      h1 {
+        color: #333;
+        text-align: center;
+        margin-bottom: 30px;
+        font-size: 28px;
+      }
+
+      .auth-section,
+      .control-section {
+        margin-bottom: 25px;
+      }
+
+      .input-group {
+        margin-bottom: 20px;
+      }
+
+      label {
+        display: block;
+        color: #555;
+        font-weight: 600;
+        margin-bottom: 8px;
+        font-size: 14px;
+      }
+
+      input[type="text"],
+      input[type="password"],
+      textarea {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 15px;
+        transition: all 0.3s;
+        font-family: inherit;
+      }
+
+      input:focus,
+      textarea:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 100px;
+      }
+
+      button {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        margin-top: 10px;
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      button:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .status {
+        padding: 12px;
+        border-radius: 8px;
+        margin-top: 15px;
+        font-size: 14px;
+        text-align: center;
+        font-weight: 600;
+      }
+
+      .status.info {
+        background: #e3f2fd;
+        color: #1976d2;
+      }
+
+      .status.success {
+        background: #e8f5e9;
+        color: #388e3c;
+      }
+
+      .status.error {
+        background: #ffebee;
+        color: #d32f2f;
+      }
+
+      .status.warning {
+        background: #fff3e0;
+        color: #f57c00;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .response-box {
+        background: #f5f5f5;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 15px;
+        border-left: 4px solid #667eea;
+      }
+
+      .response-box h3 {
+        color: #333;
+        font-size: 14px;
+        margin-bottom: 8px;
+      }
+
+      .response-box p {
+        color: #666;
+        font-size: 14px;
+        word-wrap: break-word;
+      }
+
+      .divider {
+        height: 1px;
+        background: #e0e0e0;
+        margin: 30px 0;
+      }
+
+      .icon {
+        margin-right: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🔌 ESP32 MQTT Controller</h1>
+
+      <!-- Authentication Section -->
+      <div class="auth-section" id="authSection">
+        <div class="input-group">
+          <label for="clientId">📱 Unique Client ID</label>
+          <input
+            type="text"
+            id="clientId"
+            placeholder="e.g., ESP32_Device_001"
+            required
+          />
+        </div>
+
+        <div class="input-group">
+          <label for="password">🔐 Password</label>
+          <input
+            type="password"
+            id="password"
+            placeholder="Enter device password"
+            required
+          />
+        </div>
+
+        <button onclick="connectAndAuth()">Connect to ESP32</button>
+
+        <div id="authStatus" class="status info hidden">
+          Waiting for connection...
+        </div>
+      </div>
+
+      <div class="divider hidden" id="divider"></div>
+
+      <!-- Control Section (Hidden until authenticated) -->
+      <div class="control-section hidden" id="controlSection">
+        <div class="input-group">
+          <label for="messageText">💬 Send Message to ESP32</label>
+          <textarea
+            id="messageText"
+            placeholder="Type your message here... It will appear in ESP32 Serial Monitor"
+          ></textarea>
+        </div>
+
+        <button onclick="sendMessage()">Send to ESP32</button>
+
+        <div id="responseBox" class="response-box hidden">
+          <h3>📥 Response from ESP32:</h3>
+          <p id="responseText"></p>
+        </div>
+      </div>
+
+      <div id="controlStatus" class="status info hidden">
+        Ready to send messages
+      </div>
+    </div>
+
+    <script>
+      let client = null;
+      let currentClientId = "";
+      let isAuthenticated = false;
+
+      // MQTT Configuration
+      const MQTT_BROKER = "wss://broker.hivemq.com:8884/mqtt";
+
+      function showStatus(elementId, message, type) {
+        const element = document.getElementById(elementId);
+        element.textContent = message;
+        element.className = `status ${type}`;
+        element.classList.remove("hidden");
+      }
+
+      function connectAndAuth() {
+        const clientId = document.getElementById("clientId").value.trim();
+        const password = document.getElementById("password").value.trim();
+
+        if (!clientId || !password) {
+          showStatus(
+            "authStatus",
+            "❌ Please fill in both Client ID and Password",
+            "error"
+          );
+          return;
+        }
+
+        currentClientId = clientId;
+        showStatus("authStatus", "🔄 Connecting to MQTT broker...", "info");
+
+        // Create MQTT client
+        const clientIdRandom =
+          "WebClient-" + Math.random().toString(16).substr(2, 8);
+        client = mqtt.connect(MQTT_BROKER, {
+          clientId: clientIdRandom,
+          clean: true,
+          connectTimeout: 4000,
+          reconnectPeriod: 1000,
+        });
+
+        client.on("connect", function () {
+          showStatus(
+            "authStatus",
+            "🔄 Connected to broker. Authenticating...",
+            "info"
+          );
+
+          // Subscribe to status topic
+          const statusTopic = `esp32/status/${currentClientId}`;
+          client.subscribe(statusTopic, function (err) {
+            if (!err) {
+              // Send authentication
+              const authTopic = `esp32/auth/${currentClientId}`;
+              client.publish(authTopic, password);
+            }
+          });
+        });
+
+        client.on("message", function (topic, message) {
+          const msg = message.toString();
+          console.log("Received:", topic, msg);
+
+          if (msg === "AUTH_SUCCESS") {
+            isAuthenticated = true;
+            showStatus(
+              "authStatus",
+              "✅ Authentication Successful!",
+              "success"
+            );
+
+            // Show control section
+            document
+              .getElementById("controlSection")
+              .classList.remove("hidden");
+            document.getElementById("divider").classList.remove("hidden");
+            document.getElementById("authSection").style.opacity = "0.6";
+
+            // Disable auth inputs
+            document.getElementById("clientId").disabled = true;
+            document.getElementById("password").disabled = true;
+          } else if (msg === "AUTH_FAILED") {
+            showStatus(
+              "authStatus",
+              "❌ Authentication Failed! Wrong password.",
+              "error"
+            );
+            client.end();
+          } else if (msg === "ONLINE") {
+            showStatus("authStatus", "🟢 ESP32 is online and ready", "success");
+          } else if (msg.startsWith("Received:")) {
+            // Show acknowledgment from ESP32
+            document.getElementById("responseText").textContent = msg;
+            document.getElementById("responseBox").classList.remove("hidden");
+          }
+        });
+
+        client.on("error", function (error) {
+          showStatus(
+            "authStatus",
+            "❌ Connection error: " + error.message,
+            "error"
+          );
+        });
+
+        client.on("offline", function () {
+          showStatus(
+            "authStatus",
+            "⚠️ Connection lost. Reconnecting...",
+            "warning"
+          );
+        });
+      }
+
+      function sendMessage() {
+        const messageText = document.getElementById("messageText").value.trim();
+
+        if (!messageText) {
+          showStatus("controlStatus", "❌ Please enter a message", "error");
+          return;
+        }
+
+        if (!isAuthenticated || !client || !client.connected) {
+          showStatus(
+            "controlStatus",
+            "❌ Not connected or authenticated",
+            "error"
+          );
+          return;
+        }
+
+        const commandTopic = `esp32/command/${currentClientId}`;
+
+        client.publish(commandTopic, messageText, function (err) {
+          if (!err) {
+            showStatus("controlStatus", "✅ Message sent to ESP32!", "success");
+            console.log("Sent to ESP32:", messageText);
+          } else {
+            showStatus("controlStatus", "❌ Failed to send message", "error");
+          }
+        });
+      }
+
+      // Allow Enter key to submit in password field
+      document
+        .getElementById("password")
+        .addEventListener("keypress", function (e) {
+          if (e.key === "Enter") {
+            connectAndAuth();
+          }
+        });
+
+      // Allow Ctrl+Enter to send message in textarea
+      document
+        .getElementById("messageText")
+        .addEventListener("keypress", function (e) {
+          if (e.key === "Enter" && e.ctrlKey) {
+            sendMessage();
+          }
+        });
+    </script>
+  </body>
+</html>
